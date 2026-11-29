@@ -1,0 +1,208 @@
+{
+  "uid": "uzsakymai-gamyba",
+  "title": "Užsakymai ir gamyba",
+  "tags": ["verslas", "gamyba"],
+  "timezone": "Europe/Vilnius",
+  "schemaVersion": 39,
+  "version": 1,
+  "refresh": "",
+  "editable": true,
+  "graphTooltip": 1,
+  "time": { "from": "now/M", "to": "now/M" },
+  "timepicker": {},
+  "templating": {
+    "list": [
+      {
+        "name": "branch", "label": "Filialas", "type": "query",
+        "datasource": { "type": "mssql", "uid": "mssql-bi" },
+        "query": "SELECT DISTINCT BranchCode FROM bi.vIncomesOrders ORDER BY 1",
+        "refresh": 1, "multi": true, "includeAll": true, "sort": 1,
+        "current": { "selected": true, "text": ["All"], "value": ["$__all"] }
+      },
+      {
+        "name": "series", "label": "Gamybos serija (filialas / kanalas)", "type": "query",
+        "datasource": { "type": "mssql", "uid": "mssql-bi" },
+        "query": "SELECT DISTINCT ReportSeries FROM bi.vProduction ORDER BY 1",
+        "refresh": 1, "multi": true, "includeAll": true, "sort": 1,
+        "current": { "selected": true, "text": ["All"], "value": ["$__all"] }
+      },
+      {
+        "name": "state", "label": "Gamybos būsena", "type": "query",
+        "datasource": { "type": "mssql", "uid": "mssql-bi" },
+        "query": "SELECT DISTINCT State FROM bi.vProduction ORDER BY 1",
+        "refresh": 1, "multi": false, "includeAll": false, "sort": 1,
+        "current": { "selected": true, "text": "Pagamintas", "value": "Pagamintas" }
+      }
+    ]
+  },
+  "panels": [
+    { "id": 100, "type": "row", "title": "Užsakymai", "collapsed": false, "gridPos": { "x": 0, "y": 0, "w": 24, "h": 1 }, "panels": [] },
+    {
+      "id": 1, "type": "stat", "title": "Priimta užsakymų",
+      "description": "Užsakymų skaičius be anuliuotų (kaip bi.vIncomesOrders).",
+      "datasource": { "type": "mssql", "uid": "mssql-bi" },
+      "gridPos": { "x": 0, "y": 1, "w": 6, "h": 4 },
+      "fieldConfig": { "defaults": { "unit": "none", "decimals": 0, "color": { "mode": "fixed", "fixedColor": "blue" } }, "overrides": [] },
+      "options": { "reduceOptions": { "calcs": ["lastNotNull"], "fields": "", "values": false }, "colorMode": "value", "graphMode": "none", "textMode": "value" },
+      "targets": [ { "refId": "A", "datasource": { "type": "mssql", "uid": "mssql-bi" }, "editorMode": "code", "format": "table", "rawQuery": true,
+        "rawSql": "SELECT COUNT(*) AS [Užsakymų skaičius] FROM bi.vIncomesOrders WHERE Cancelled = 0 AND BranchCode IN ($branch) AND CAST(OrderDate AS datetime) BETWEEN $__timeFrom() AND $__timeTo()" } ]
+    },
+    {
+      "id": 2, "type": "stat", "title": "Užsakymų vertė",
+      "datasource": { "type": "mssql", "uid": "mssql-bi" },
+      "gridPos": { "x": 6, "y": 1, "w": 6, "h": 4 },
+      "fieldConfig": { "defaults": { "unit": "currencyEUR", "decimals": 2, "color": { "mode": "fixed", "fixedColor": "green" } }, "overrides": [] },
+      "options": { "reduceOptions": { "calcs": ["lastNotNull"], "fields": "", "values": false }, "colorMode": "value", "graphMode": "none", "textMode": "value" },
+      "targets": [ { "refId": "A", "datasource": { "type": "mssql", "uid": "mssql-bi" }, "editorMode": "code", "format": "table", "rawQuery": true,
+        "rawSql": "SELECT ISNULL(SUM(ValueEur), 0) AS [Užsakymų vertė] FROM bi.vIncomesOrders WHERE Cancelled = 0 AND BranchCode IN ($branch) AND CAST(OrderDate AS datetime) BETWEEN $__timeFrom() AND $__timeTo()" } ]
+    },
+    {
+      "id": 3, "type": "stat", "title": "Užsakymai: palyginimas su ankstesniu laikotarpiu",
+      "datasource": { "type": "mssql", "uid": "mssql-bi" },
+      "gridPos": { "x": 12, "y": 1, "w": 12, "h": 4 },
+      "fieldConfig": { "defaults": { "unit": "none", "decimals": 0, "color": { "mode": "fixed", "fixedColor": "text" } }, "overrides": [] },
+      "options": { "reduceOptions": { "calcs": ["lastNotNull"], "fields": "", "values": false }, "colorMode": "none", "graphMode": "none", "textMode": "value_and_name" },
+      "targets": [ { "refId": "A", "datasource": { "type": "mssql", "uid": "mssql-bi" }, "editorMode": "code", "format": "table", "rawQuery": true,
+        "rawSql": "SELECT COUNT(CASE WHEN d >= CAST($__timeFrom() AS datetime) AND d <= CAST($__timeTo() AS datetime) THEN 1 END) AS [Pasirinktas laikotarpis], COUNT(CASE WHEN d >= DATEADD(day, -DATEDIFF(day, CAST($__timeFrom() AS datetime), CAST($__timeTo() AS datetime)) - 1, CAST($__timeFrom() AS datetime)) AND d < CAST($__timeFrom() AS datetime) THEN 1 END) AS [Ankstesnis tokios pat trukmės laikotarpis], COUNT(CASE WHEN d >= DATEADD(year, -1, CAST($__timeFrom() AS datetime)) AND d <= DATEADD(year, -1, CAST($__timeTo() AS datetime)) THEN 1 END) AS [Tas pats laikotarpis prieš metus] FROM (SELECT CAST(OrderDate AS datetime) AS d FROM bi.vIncomesOrders WHERE Cancelled = 0 AND BranchCode IN ($branch) AND OrderDate >= DATEADD(year, -2, CAST($__timeFrom() AS datetime))) x" } ]
+    },
+    {
+      "id": 4, "type": "timeseries", "title": "Priimta užsakymų pagal dienas ir filialus",
+      "datasource": { "type": "mssql", "uid": "mssql-bi" },
+      "gridPos": { "x": 0, "y": 5, "w": 12, "h": 9 },
+      "fieldConfig": { "defaults": { "unit": "none", "decimals": 0, "custom": { "drawStyle": "bars", "fillOpacity": 90, "lineWidth": 1, "stacking": { "mode": "normal", "group": "A" } } }, "overrides": [] },
+      "options": { "legend": { "displayMode": "list", "placement": "bottom" }, "tooltip": { "mode": "multi", "sort": "desc" } },
+      "targets": [ { "refId": "A", "datasource": { "type": "mssql", "uid": "mssql-bi" }, "editorMode": "code", "format": "time_series", "rawQuery": true,
+        "rawSql": "SELECT CAST(OrderDate AS datetime) AS time, BranchCode AS metric, COUNT(*) AS value FROM bi.vIncomesOrders WHERE Cancelled = 0 AND BranchCode IN ($branch) AND CAST(OrderDate AS datetime) BETWEEN $__timeFrom() AND $__timeTo() GROUP BY OrderDate, BranchCode ORDER BY 1" } ]
+    },
+    {
+      "id": 5, "type": "timeseries", "title": "Užsakymų vertė pagal dienas ir filialus",
+      "datasource": { "type": "mssql", "uid": "mssql-bi" },
+      "gridPos": { "x": 12, "y": 5, "w": 12, "h": 9 },
+      "fieldConfig": { "defaults": { "unit": "currencyEUR", "decimals": 2, "custom": { "drawStyle": "bars", "fillOpacity": 90, "lineWidth": 1, "stacking": { "mode": "normal", "group": "A" } } }, "overrides": [] },
+      "options": { "legend": { "displayMode": "list", "placement": "bottom" }, "tooltip": { "mode": "multi", "sort": "desc" } },
+      "targets": [ { "refId": "A", "datasource": { "type": "mssql", "uid": "mssql-bi" }, "editorMode": "code", "format": "time_series", "rawQuery": true,
+        "rawSql": "SELECT CAST(OrderDate AS datetime) AS time, BranchCode AS metric, SUM(ValueEur) AS value FROM bi.vIncomesOrders WHERE Cancelled = 0 AND BranchCode IN ($branch) AND CAST(OrderDate AS datetime) BETWEEN $__timeFrom() AND $__timeTo() GROUP BY OrderDate, BranchCode ORDER BY 1" } ]
+    },
+    { "id": 101, "type": "row", "title": "Gamyba", "collapsed": false, "gridPos": { "x": 0, "y": 14, "w": 24, "h": 1 }, "panels": [] },
+    {
+      "id": 6, "type": "stat", "title": "Pagaminta gaminių (vnt)",
+      "description": "Gaminiai, pirmą kartą pasiekę pasirinktą būseną laikotarpyje (ataskaita „Gamyba“, tipai su vienetu vnt; gaminys skaičiuojamas vieną kartą). Filtruojama pagal gamybos seriją ir būseną.",
+      "datasource": { "type": "mssql", "uid": "mssql-bi" },
+      "gridPos": { "x": 0, "y": 15, "w": 6, "h": 4 },
+      "fieldConfig": { "defaults": { "unit": "none", "decimals": 0, "color": { "mode": "fixed", "fixedColor": "green" } }, "overrides": [] },
+      "options": { "reduceOptions": { "calcs": ["lastNotNull"], "fields": "", "values": false }, "colorMode": "value", "graphMode": "none", "textMode": "value" },
+      "targets": [ { "refId": "A", "datasource": { "type": "mssql", "uid": "mssql-bi" }, "editorMode": "code", "format": "table", "rawQuery": true,
+        "rawSql": "SELECT ISNULL(SUM(Pieces), 0) AS [Gaminių (vnt)] FROM bi.vProduction WHERE Unit = N'vnt' AND State = '$state' AND ReportSeries IN ($series) AND CAST(MoveDate AS datetime) BETWEEN $__timeFrom() AND $__timeTo()" } ]
+    },
+    {
+      "id": 7, "type": "stat", "title": "Gamyba: palyginimas su ankstesniu laikotarpiu",
+      "datasource": { "type": "mssql", "uid": "mssql-bi" },
+      "gridPos": { "x": 6, "y": 15, "w": 18, "h": 4 },
+      "fieldConfig": { "defaults": { "unit": "none", "decimals": 0, "color": { "mode": "fixed", "fixedColor": "text" } }, "overrides": [] },
+      "options": { "reduceOptions": { "calcs": ["lastNotNull"], "fields": "", "values": false }, "colorMode": "none", "graphMode": "none", "textMode": "value_and_name" },
+      "targets": [ { "refId": "A", "datasource": { "type": "mssql", "uid": "mssql-bi" }, "editorMode": "code", "format": "table", "rawQuery": true,
+        "rawSql": "SELECT ISNULL(SUM(CASE WHEN d >= CAST($__timeFrom() AS datetime) AND d <= CAST($__timeTo() AS datetime) THEN Pieces END), 0) AS [Pasirinktas laikotarpis], ISNULL(SUM(CASE WHEN d >= DATEADD(day, -DATEDIFF(day, CAST($__timeFrom() AS datetime), CAST($__timeTo() AS datetime)) - 1, CAST($__timeFrom() AS datetime)) AND d < CAST($__timeFrom() AS datetime) THEN Pieces END), 0) AS [Ankstesnis tokios pat trukmės laikotarpis], ISNULL(SUM(CASE WHEN d >= DATEADD(year, -1, CAST($__timeFrom() AS datetime)) AND d <= DATEADD(year, -1, CAST($__timeTo() AS datetime)) THEN Pieces END), 0) AS [Tas pats laikotarpis prieš metus] FROM (SELECT CAST(MoveDate AS datetime) AS d, Pieces FROM bi.vProduction WHERE Unit = N'vnt' AND State = '$state' AND ReportSeries IN ($series) AND MoveDate >= DATEADD(year, -2, CAST($__timeFrom() AS datetime))) x" } ]
+    },
+    {
+      "id": 8, "type": "timeseries", "title": "Gamyba pagal dienas ir serijas (vnt)",
+      "datasource": { "type": "mssql", "uid": "mssql-bi" },
+      "gridPos": { "x": 0, "y": 19, "w": 12, "h": 9 },
+      "fieldConfig": { "defaults": { "unit": "none", "decimals": 0, "custom": { "drawStyle": "bars", "fillOpacity": 90, "lineWidth": 1, "stacking": { "mode": "normal", "group": "A" } } }, "overrides": [] },
+      "options": { "legend": { "displayMode": "list", "placement": "bottom" }, "tooltip": { "mode": "multi", "sort": "desc" } },
+      "targets": [ { "refId": "A", "datasource": { "type": "mssql", "uid": "mssql-bi" }, "editorMode": "code", "format": "time_series", "rawQuery": true,
+        "rawSql": "SELECT CAST(MoveDate AS datetime) AS time, ReportSeries AS metric, SUM(Pieces) AS value FROM bi.vProduction WHERE Unit = N'vnt' AND State = '$state' AND ReportSeries IN ($series) AND CAST(MoveDate AS datetime) BETWEEN $__timeFrom() AND $__timeTo() GROUP BY MoveDate, ReportSeries ORDER BY 1" } ]
+    },
+    {
+      "id": 9, "type": "timeseries", "title": "Gamyba pagal savaites ir serijas (vnt)",
+      "datasource": { "type": "mssql", "uid": "mssql-bi" },
+      "gridPos": { "x": 12, "y": 19, "w": 12, "h": 9 },
+      "fieldConfig": { "defaults": { "unit": "none", "decimals": 0, "custom": { "drawStyle": "bars", "fillOpacity": 90, "lineWidth": 1, "stacking": { "mode": "normal", "group": "A" } } }, "overrides": [] },
+      "options": { "legend": { "displayMode": "list", "placement": "bottom" }, "tooltip": { "mode": "multi", "sort": "desc" } },
+      "targets": [ { "refId": "A", "datasource": { "type": "mssql", "uid": "mssql-bi" }, "editorMode": "code", "format": "time_series", "rawQuery": true,
+        "rawSql": "SELECT DATEADD(week, DATEDIFF(week, '19000101', MoveDate), '19000101') AS time, ReportSeries AS metric, SUM(Pieces) AS value FROM bi.vProduction WHERE Unit = N'vnt' AND State = '$state' AND ReportSeries IN ($series) AND CAST(MoveDate AS datetime) BETWEEN $__timeFrom() AND $__timeTo() GROUP BY DATEDIFF(week, '19000101', MoveDate), ReportSeries ORDER BY 1" } ]
+    },
+    {
+      "id": 10, "type": "table", "title": "Gamyba pagal tipą",
+      "description": "Kiekvienas tipas atskirai (vnt, m, m²); skirtingų tipų ir vienetų sumuoti negalima.",
+      "datasource": { "type": "mssql", "uid": "mssql-bi" },
+      "gridPos": { "x": 0, "y": 28, "w": 24, "h": 10 },
+      "fieldConfig": { "defaults": {}, "overrides": [ { "matcher": { "id": "byName", "options": "Kiekis" }, "properties": [ { "id": "decimals", "value": 2 } ] } ] },
+      "options": { "showHeader": true },
+      "targets": [ { "refId": "A", "datasource": { "type": "mssql", "uid": "mssql-bi" }, "editorMode": "code", "format": "table", "rawQuery": true,
+        "rawSql": "SELECT ReportType AS [Tipas], Unit AS [Vienetas], SUM(Quantity) AS [Kiekis], SUM(Pieces) AS [Gaminių] FROM bi.vProduction WHERE State = '$state' AND ReportSeries IN ($series) AND CAST(MoveDate AS datetime) BETWEEN $__timeFrom() AND $__timeTo() GROUP BY ReportType, Unit ORDER BY 1, 2" } ]
+    },
+    {
+      "id": 11, "type": "table", "title": "Gamyba pagal būseną",
+      "description": "Kiek gaminių pirmą kartą pasiekė kiekvieną būseną laikotarpyje (vnt tipai).",
+      "datasource": { "type": "mssql", "uid": "mssql-bi" },
+      "gridPos": { "x": 0, "y": 38, "w": 24, "h": 7 },
+      "fieldConfig": { "defaults": {}, "overrides": [] },
+      "options": { "showHeader": true, "footer": { "show": true, "reducer": ["sum"], "fields": ["Gaminių (vnt)"] } },
+      "targets": [ { "refId": "A", "datasource": { "type": "mssql", "uid": "mssql-bi" }, "editorMode": "code", "format": "table", "rawQuery": true,
+        "rawSql": "SELECT State AS [Būsena], SUM(Pieces) AS [Gaminių (vnt)] FROM bi.vProduction WHERE Unit = N'vnt' AND ReportSeries IN ($series) AND CAST(MoveDate AS datetime) BETWEEN $__timeFrom() AND $__timeTo() GROUP BY State ORDER BY 2 DESC" } ]
+    },
+    { "id": 102, "type": "row", "title": "Darbai (priskaitymai)", "collapsed": false, "gridPos": { "x": 0, "y": 45, "w": 24, "h": 1 }, "panels": [] },
+    {
+      "id": 12, "type": "stat", "title": "Priskaityta už darbus",
+      "description": "Ataskaita „Darbai“: priskaityta suma EUR pagal priskaitymo datą. Tai asmeniniai darbo užmokesčio duomenys.",
+      "datasource": { "type": "mssql", "uid": "mssql-bi" },
+      "gridPos": { "x": 0, "y": 46, "w": 12, "h": 4 },
+      "fieldConfig": { "defaults": { "unit": "currencyEUR", "decimals": 2, "color": { "mode": "fixed", "fixedColor": "green" } },
+        "overrides": [ { "matcher": { "id": "byName", "options": "Užsakymų" }, "properties": [ { "id": "unit", "value": "none" }, { "id": "decimals", "value": 0 } ] },
+                       { "matcher": { "id": "byName", "options": "Gaminių" }, "properties": [ { "id": "unit", "value": "none" }, { "id": "decimals", "value": 0 } ] } ] },
+      "options": { "reduceOptions": { "calcs": ["lastNotNull"], "fields": "", "values": false }, "colorMode": "value", "graphMode": "none", "textMode": "value_and_name" },
+      "targets": [ { "refId": "A", "datasource": { "type": "mssql", "uid": "mssql-bi" }, "editorMode": "code", "format": "table", "rawQuery": true,
+        "rawSql": "SELECT ISNULL(SUM(AmountEur), 0) AS [Suma], ISNULL(SUM(Orders), 0) AS [Užsakymų], ISNULL(SUM(Products), 0) AS [Gaminių] FROM bi.vWork WHERE BranchCode IN ($branch) AND CAST(AccrualDate AS datetime) BETWEEN $__timeFrom() AND $__timeTo()" } ]
+    },
+    {
+      "id": 13, "type": "stat", "title": "Darbai: palyginimas su ankstesniu laikotarpiu",
+      "datasource": { "type": "mssql", "uid": "mssql-bi" },
+      "gridPos": { "x": 12, "y": 46, "w": 12, "h": 4 },
+      "fieldConfig": { "defaults": { "unit": "currencyEUR", "decimals": 2, "color": { "mode": "fixed", "fixedColor": "text" } }, "overrides": [] },
+      "options": { "reduceOptions": { "calcs": ["lastNotNull"], "fields": "", "values": false }, "colorMode": "none", "graphMode": "none", "textMode": "value_and_name" },
+      "targets": [ { "refId": "A", "datasource": { "type": "mssql", "uid": "mssql-bi" }, "editorMode": "code", "format": "table", "rawQuery": true,
+        "rawSql": "SELECT ISNULL(SUM(CASE WHEN d >= CAST($__timeFrom() AS datetime) AND d <= CAST($__timeTo() AS datetime) THEN AmountEur END), 0) AS [Pasirinktas laikotarpis], ISNULL(SUM(CASE WHEN d >= DATEADD(day, -DATEDIFF(day, CAST($__timeFrom() AS datetime), CAST($__timeTo() AS datetime)) - 1, CAST($__timeFrom() AS datetime)) AND d < CAST($__timeFrom() AS datetime) THEN AmountEur END), 0) AS [Ankstesnis tokios pat trukmės laikotarpis], ISNULL(SUM(CASE WHEN d >= DATEADD(year, -1, CAST($__timeFrom() AS datetime)) AND d <= DATEADD(year, -1, CAST($__timeTo() AS datetime)) THEN AmountEur END), 0) AS [Tas pats laikotarpis prieš metus] FROM (SELECT CAST(AccrualDate AS datetime) AS d, AmountEur FROM bi.vWork WHERE BranchCode IN ($branch) AND AccrualDate >= DATEADD(year, -2, CAST($__timeFrom() AS datetime))) x" } ]
+    },
+    {
+      "id": 14, "type": "timeseries", "title": "Priskaitymai pagal dienas ir pareigas",
+      "datasource": { "type": "mssql", "uid": "mssql-bi" },
+      "gridPos": { "x": 0, "y": 50, "w": 24, "h": 9 },
+      "fieldConfig": { "defaults": { "unit": "currencyEUR", "decimals": 2, "custom": { "drawStyle": "bars", "fillOpacity": 90, "lineWidth": 1, "stacking": { "mode": "normal", "group": "A" } } }, "overrides": [] },
+      "options": { "legend": { "displayMode": "list", "placement": "bottom" }, "tooltip": { "mode": "multi", "sort": "desc" } },
+      "targets": [ { "refId": "A", "datasource": { "type": "mssql", "uid": "mssql-bi" }, "editorMode": "code", "format": "time_series", "rawQuery": true,
+        "rawSql": "SELECT CAST(AccrualDate AS datetime) AS time, Duty AS metric, SUM(AmountEur) AS value FROM bi.vWork WHERE BranchCode IN ($branch) AND CAST(AccrualDate AS datetime) BETWEEN $__timeFrom() AND $__timeTo() GROUP BY AccrualDate, Duty ORDER BY 1" } ]
+    },
+    {
+      "id": 15, "type": "table", "title": "Darbai pagal pareigas",
+      "datasource": { "type": "mssql", "uid": "mssql-bi" },
+      "gridPos": { "x": 0, "y": 59, "w": 12, "h": 9 },
+      "fieldConfig": { "defaults": {}, "overrides": [ { "matcher": { "id": "byName", "options": "Suma" }, "properties": [ { "id": "unit", "value": "currencyEUR" }, { "id": "decimals", "value": 2 } ] } ] },
+      "options": { "showHeader": true, "footer": { "show": true, "reducer": ["sum"], "fields": ["Suma", "Užsakymų", "Gaminių"] } },
+      "targets": [ { "refId": "A", "datasource": { "type": "mssql", "uid": "mssql-bi" }, "editorMode": "code", "format": "table", "rawQuery": true,
+        "rawSql": "SELECT Duty AS [Pareigos], SUM(AmountEur) AS [Suma], SUM(Orders) AS [Užsakymų], SUM(Products) AS [Gaminių] FROM bi.vWork WHERE BranchCode IN ($branch) AND CAST(AccrualDate AS datetime) BETWEEN $__timeFrom() AND $__timeTo() GROUP BY Duty ORDER BY 2 DESC" } ]
+    },
+    {
+      "id": 16, "type": "table", "title": "Darbai pagal darbuotoją",
+      "description": "Asmeniniai darbo užmokesčio duomenys.",
+      "datasource": { "type": "mssql", "uid": "mssql-bi" },
+      "gridPos": { "x": 12, "y": 59, "w": 12, "h": 9 },
+      "fieldConfig": { "defaults": {}, "overrides": [ { "matcher": { "id": "byName", "options": "Suma" }, "properties": [ { "id": "unit", "value": "currencyEUR" }, { "id": "decimals", "value": 2 } ] } ] },
+      "options": { "showHeader": true, "footer": { "show": true, "reducer": ["sum"], "fields": ["Suma", "Užsakymų", "Gaminių"] } },
+      "targets": [ { "refId": "A", "datasource": { "type": "mssql", "uid": "mssql-bi" }, "editorMode": "code", "format": "table", "rawQuery": true,
+        "rawSql": "SELECT TOP 500 Employee AS [Darbuotojas], MAX(BranchName) AS [Filialas], SUM(AmountEur) AS [Suma], SUM(Orders) AS [Užsakymų], SUM(Products) AS [Gaminių] FROM bi.vWork WHERE BranchCode IN ($branch) AND CAST(AccrualDate AS datetime) BETWEEN $__timeFrom() AND $__timeTo() GROUP BY Employee ORDER BY 3 DESC" } ]
+    },
+    { "id": 103, "type": "row", "title": "Detalizacija", "collapsed": false, "gridPos": { "x": 0, "y": 68, "w": 24, "h": 1 }, "panels": [] },
+    {
+      "id": 17, "type": "table", "title": "Užsakymų sąrašas",
+      "description": "Iki 1000 naujausių užsakymų pasirinktame laikotarpyje (be anuliuotų).",
+      "datasource": { "type": "mssql", "uid": "mssql-bi" },
+      "gridPos": { "x": 0, "y": 69, "w": 24, "h": 10 },
+      "fieldConfig": { "defaults": {}, "overrides": [
+        { "matcher": { "id": "byName", "options": "Vertė" }, "properties": [ { "id": "unit", "value": "currencyEUR" }, { "id": "decimals", "value": 2 } ] },
+        { "matcher": { "id": "byName", "options": "Sumokėta" }, "properties": [ { "id": "unit", "value": "currencyEUR" }, { "id": "decimals", "value": 2 } ] } ] },
+      "options": { "showHeader": true },
+      "targets": [ { "refId": "A", "datasource": { "type": "mssql", "uid": "mssql-bi" }, "editorMode": "code", "format": "table", "rawQuery": true,
+        "rawSql": "SELECT TOP 1000 CONVERT(varchar(10), OrderDate, 120) AS [Data], OrderNo AS [Užsakymas], BranchCode AS [Filialas], Consultant AS [Konsultantas], ValueEur AS [Vertė], PaidEur AS [Sumokėta] FROM bi.vIncomesOrders WHERE Cancelled = 0 AND BranchCode IN ($branch) AND CAST(OrderDate AS datetime) BETWEEN $__timeFrom() AND $__timeTo() ORDER BY OrderDate DESC, OrderId" } ]
+    }
+  ]
+}
