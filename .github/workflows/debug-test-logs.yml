@@ -1,6 +1,6 @@
 name: Debug Test Logs
 
-# Manual diagnostic workflow used to surface container/Serilog logs from the
+# Manual diagnostic workflow used to surface container (docker logs, Serilog compact JSON) logs from the
 # self-hosted lkvitai-test runner without SSH access. Triggered ad-hoc via
 # workflow_dispatch when something on https://mes-test.lauresta.com is failing
 # and we need the actual exception text. Safe to delete once the incident is
@@ -9,7 +9,7 @@ on:
   workflow_dispatch:
     inputs:
       service:
-        description: "Service to inspect (sales | warehouse | portal | frontline | scanning | shopfloor | all)"
+        description: "Service to inspect (sales | warehouse | portal | frontline | scanning | shopfloor | finance | mcp | all)"
         required: false
         default: "sales"
       tail:
@@ -48,41 +48,13 @@ jobs:
             frontline)  CONTAINERS="lkvitai-mes-frontline-api lkvitai-mes-frontline-webui" ;;
             scanning)   CONTAINERS="lkvitai-mes-scanning-api lkvitai-mes-scanning-webui" ;;
             shopfloor)  CONTAINERS="lkvitai-mes-shopfloor-webui" ;;
+            finance)    CONTAINERS="lkvitai-mes-finance-api" ;;
+            mcp)        CONTAINERS="lkvitai-mes-mcp" ;;
             all)        CONTAINERS="$(docker ps --format '{{.Names}}' | grep '^lkvitai-mes-')" ;;
             *)          echo "::error::Unknown service: $SERVICE"; exit 1 ;;
           esac
           for c in $CONTAINERS; do
             echo "::group::docker logs --tail $TAIL $c"
             docker logs --tail "$TAIL" "$c" 2>&1 || echo "(no logs / not running)"
-            echo "::endgroup::"
-          done
-
-      - name: Dump latest Serilog files
-        env:
-          INPUT_SERVICE: ${{ inputs.service }}
-          LOGS_DIR: ${{ vars.LOGS_DIR }}
-        run: |
-          set -u
-          LOGS_DIR="${LOGS_DIR:-/opt/lkvitai-mes/logs}"
-          SERVICE="${INPUT_SERVICE:-sales}"
-          case "$SERVICE" in
-            sales)      PATTERNS="sales-api- sales-webui-" ;;
-            warehouse)  PATTERNS="warehouse-" ;;
-            portal)     PATTERNS="portal-" ;;
-            frontline)  PATTERNS="frontline-api- frontline-webui-" ;;
-            scanning)   PATTERNS="scanning-api- scanning-webui-" ;;
-            shopfloor)  PATTERNS="shopfloor-webui-" ;;
-            all)        PATTERNS="sales- warehouse- portal- frontline- scanning- shopfloor-webui-" ;;
-            *)          echo "::error::Unknown service: $SERVICE"; exit 1 ;;
-          esac
-          for prefix in $PATTERNS; do
-            echo "::group::Serilog ${prefix}*.log (latest)"
-            latest="$(ls -1t ${LOGS_DIR}/${prefix}*.log 2>/dev/null | head -n1 || true)"
-            if [ -z "$latest" ]; then
-              echo "(no file matching ${prefix}*.log under $LOGS_DIR)"
-            else
-              echo "file: $latest"
-              tail -n 300 "$latest" || true
-            fi
             echo "::endgroup::"
           done
