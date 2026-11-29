@@ -1,0 +1,486 @@
+﻿[
+    {
+        "id":  1,
+        "uid":  "ef7qw50qmyigwa",
+        "orgID":  1,
+        "folderUID":  "af7b1aam0ikg0f",
+        "ruleGroup":  "infra-default",
+        "title":  "Exporter scrape failed",
+        "condition":  "C",
+        "data":  [
+                     {
+                         "refId":  "A",
+                         "queryType":  "",
+                         "relativeTimeRange":  {
+                                                   "from":  600,
+                                                   "to":  0
+                                               },
+                         "datasourceUid":  "cf7b11i5y3h8ga",
+                         "model":  {
+                                       "editorMode":  "code",
+                                       "expr":  "up{job=~\"windows|node|cadvisor\"}",
+                                       "instant":  true,
+                                       "intervalMs":  1000,
+                                       "legendFormat":  "__auto",
+                                       "maxDataPoints":  43200,
+                                       "range":  false,
+                                       "refId":  "A"
+                                   }
+                     },
+                     {
+                         "refId":  "C",
+                         "queryType":  "",
+                         "relativeTimeRange":  {
+                                                   "from":  0,
+                                                   "to":  0
+                                               },
+                         "datasourceUid":  "__expr__",
+                         "model":  {
+                                       "conditions":  [
+                                                          {
+                                                              "evaluator":  {
+                                                                                "params":  [
+                                                                                               1
+                                                                                           ],
+                                                                                "type":  "lt"
+                                                                            },
+                                                              "operator":  {
+                                                                               "type":  "and"
+                                                                           },
+                                                              "query":  {
+                                                                            "params":  [
+                                                                                           "C"
+                                                                                       ]
+                                                                        },
+                                                              "reducer":  {
+                                                                              "params":  [
+
+                                                                                         ],
+                                                                              "type":  "last"
+                                                                          },
+                                                              "type":  "query"
+                                                          }
+                                                      ],
+                                       "datasource":  {
+                                                          "type":  "__expr__",
+                                                          "uid":  "__expr__"
+                                                      },
+                                       "expression":  "A",
+                                       "intervalMs":  1000,
+                                       "maxDataPoints":  43200,
+                                       "refId":  "C",
+                                       "type":  "threshold"
+                                   }
+                     }
+                 ],
+        "updated":  "2025-12-24T09:50:13Z",
+        "noDataState":  "Alerting",
+        "execErrState":  "Error",
+        "for":  "30s",
+        "keep_firing_for":  "0s",
+        "annotations":  {
+                            "summary":  "Exporter scrape failed"
+                        },
+        "labels":  {
+                       "layer":  "infra",
+                       "severity":  "warning",
+                       "signal":  "scrape"
+                   },
+        "isPaused":  true,
+        "notification_settings":  {
+                                      "receiver":  "Telegram - Infra Events",
+                                      "group_by":  [
+                                                       "grafana_folder",
+                                                       "alertname",
+                                                       "instance",
+                                                       "job"
+                                                   ]
+                                  },
+        "record":  null,
+        "missingSeriesEvalsToResolve":  1
+    },
+    {
+        "id":  2,
+        "uid":  "af7roh981rqioe",
+        "orgID":  1,
+        "folderUID":  "af7b1aam0ikg0f",
+        "ruleGroup":  "infra-default",
+        "title":  "High CPU usage (\u003e85%)",
+        "condition":  "C",
+        "data":  [
+                     {
+                         "refId":  "A",
+                         "queryType":  "",
+                         "relativeTimeRange":  {
+                                                   "from":  600,
+                                                   "to":  0
+                                               },
+                         "datasourceUid":  "cf7b11i5y3h8ga",
+                         "model":  {
+                                       "editorMode":  "code",
+                                       "expr":  "label_replace(\r\n  100 - (avg by (instance) (rate(node_cpu_seconds_total{mode=\"idle\"}[5m])) * 100),\r\n  \"os\", \"linux\", \"__name__\", \".*\"\r\n)\r\nOR\r\nlabel_replace(\r\n  100 - (avg by (instance) (rate(windows_cpu_time_total{mode=\"idle\"}[5m])) * 100),\r\n  \"os\", \"windows\", \"__name__\", \".*\"\r\n)\r\n",
+                                       "instant":  true,
+                                       "intervalMs":  1000,
+                                       "legendFormat":  "__auto",
+                                       "maxDataPoints":  43200,
+                                       "range":  false,
+                                       "refId":  "A"
+                                   }
+                     },
+                     {
+                         "refId":  "C",
+                         "queryType":  "",
+                         "relativeTimeRange":  {
+                                                   "from":  0,
+                                                   "to":  0
+                                               },
+                         "datasourceUid":  "__expr__",
+                         "model":  {
+                                       "conditions":  [
+                                                          {
+                                                              "evaluator":  {
+                                                                                "params":  [
+                                                                                               85
+                                                                                           ],
+                                                                                "type":  "gt"
+                                                                            },
+                                                              "operator":  {
+                                                                               "type":  "and"
+                                                                           },
+                                                              "query":  {
+                                                                            "params":  [
+                                                                                           "C"
+                                                                                       ]
+                                                                        },
+                                                              "reducer":  {
+                                                                              "params":  [
+
+                                                                                         ],
+                                                                              "type":  "last"
+                                                                          },
+                                                              "type":  "query"
+                                                          }
+                                                      ],
+                                       "datasource":  {
+                                                          "type":  "__expr__",
+                                                          "uid":  "__expr__"
+                                                      },
+                                       "expression":  "A",
+                                       "intervalMs":  1000,
+                                       "maxDataPoints":  43200,
+                                       "refId":  "C",
+                                       "type":  "threshold"
+                                   }
+                     }
+                 ],
+        "updated":  "2025-12-24T09:50:13Z",
+        "noDataState":  "NoData",
+        "execErrState":  "Error",
+        "for":  "2m30s",
+        "keep_firing_for":  "2m30s",
+        "labels":  {
+                       "layer":  "infra",
+                       "severity":  "warning",
+                       "signal":  "metrics"
+                   },
+        "isPaused":  true,
+        "notification_settings":  {
+                                      "receiver":  "Telegram - Infra Metrics",
+                                      "group_by":  [
+                                                       "grafana_folder",
+                                                       "alertname",
+                                                       "instance"
+                                                   ]
+                                  },
+        "record":  null
+    },
+    {
+        "id":  3,
+        "uid":  "cf7rriaseoi68a",
+        "orgID":  1,
+        "folderUID":  "af7b1aam0ikg0f",
+        "ruleGroup":  "infra-default",
+        "title":  "High RAM usage (\u003e85%)",
+        "condition":  "C",
+        "data":  [
+                     {
+                         "refId":  "A",
+                         "queryType":  "",
+                         "relativeTimeRange":  {
+                                                   "from":  600,
+                                                   "to":  0
+                                               },
+                         "datasourceUid":  "cf7b11i5y3h8ga",
+                         "model":  {
+                                       "editorMode":  "code",
+                                       "expr":  "label_replace(\r\n(\r\n  (node_memory_MemTotal_bytes - node_memory_MemAvailable_bytes)\r\n  / node_memory_MemTotal_bytes\r\n) * 100,\r\n\"os\",\"linux\",\"__name__\",\".*\"\r\n)\r\nOR\r\nlabel_replace(\r\n(\r\n  (windows_memory_physical_total_bytes - windows_memory_available_bytes)\r\n  / windows_memory_physical_total_bytes\r\n) * 100,\r\n\"os\",\"windows\",\"__name__\",\".*\"\r\n)\r\nOR\r\nlabel_replace(\r\n(\r\n  (windows_cs_physical_memory_bytes - windows_os_physical_memory_free_bytes)\r\n  / windows_cs_physical_memory_bytes\r\n) * 100,\r\n\"os\",\"windows\",\"__name__\",\".*\"\r\n)",
+                                       "instant":  true,
+                                       "intervalMs":  1000,
+                                       "legendFormat":  "__auto",
+                                       "maxDataPoints":  43200,
+                                       "range":  false,
+                                       "refId":  "A"
+                                   }
+                     },
+                     {
+                         "refId":  "C",
+                         "queryType":  "",
+                         "relativeTimeRange":  {
+                                                   "from":  0,
+                                                   "to":  0
+                                               },
+                         "datasourceUid":  "__expr__",
+                         "model":  {
+                                       "conditions":  [
+                                                          {
+                                                              "evaluator":  {
+                                                                                "params":  [
+                                                                                               85
+                                                                                           ],
+                                                                                "type":  "gt"
+                                                                            },
+                                                              "operator":  {
+                                                                               "type":  "and"
+                                                                           },
+                                                              "query":  {
+                                                                            "params":  [
+                                                                                           "C"
+                                                                                       ]
+                                                                        },
+                                                              "reducer":  {
+                                                                              "params":  [
+
+                                                                                         ],
+                                                                              "type":  "last"
+                                                                          },
+                                                              "type":  "query"
+                                                          }
+                                                      ],
+                                       "datasource":  {
+                                                          "type":  "__expr__",
+                                                          "uid":  "__expr__"
+                                                      },
+                                       "expression":  "A",
+                                       "intervalMs":  1000,
+                                       "maxDataPoints":  43200,
+                                       "refId":  "C",
+                                       "type":  "threshold"
+                                   }
+                     }
+                 ],
+        "updated":  "2025-12-24T09:50:13Z",
+        "noDataState":  "NoData",
+        "execErrState":  "Error",
+        "for":  "2m30s",
+        "keep_firing_for":  "2m30s",
+        "labels":  {
+                       "layer":  "infra",
+                       "severity":  "warning",
+                       "signal":  "metrics"
+                   },
+        "isPaused":  true,
+        "notification_settings":  {
+                                      "receiver":  "Telegram - Infra Metrics",
+                                      "group_by":  [
+                                                       "grafana_folder",
+                                                       "alertname",
+                                                       "instance"
+                                                   ]
+                                  },
+        "record":  null
+    },
+    {
+        "id":  4,
+        "uid":  "df7s054d03hmof",
+        "orgID":  1,
+        "folderUID":  "af7b1aam0ikg0f",
+        "ruleGroup":  "infra-default",
+        "title":  "Low free HDD space (\u003c15%)",
+        "condition":  "C",
+        "data":  [
+                     {
+                         "refId":  "A",
+                         "queryType":  "",
+                         "relativeTimeRange":  {
+                                                   "from":  600,
+                                                   "to":  0
+                                               },
+                         "datasourceUid":  "cf7b11i5y3h8ga",
+                         "model":  {
+                                       "editorMode":  "code",
+                                       "expr":  "label_replace(\r\n  100 *\r\n  node_filesystem_avail_bytes{\r\n    fstype!~\"tmpfs|devtmpfs|overlay|squashfs|iso9660|aufs|nsfs|ramfs\",\r\n    mountpoint!~\"/(run|proc|sys|dev)($|/)\"\r\n  }\r\n  /\r\n  node_filesystem_size_bytes{\r\n    fstype!~\"tmpfs|devtmpfs|overlay|squashfs|iso9660|aufs|nsfs|ramfs\",\r\n    mountpoint!~\"/(run|proc|sys|dev)($|/)\"\r\n  },\r\n  \"os\",\"linux\",\"__name__\",\".*\"\r\n)\r\nOR\r\nlabel_replace(\r\n  100 *\r\n  windows_logical_disk_free_bytes{\r\n    volume=~\"^[A-Z]:$\"\r\n  }\r\n  /\r\n  windows_logical_disk_size_bytes{\r\n    volume=~\"^[A-Z]:$\"\r\n  },\r\n  \"os\",\"windows\",\"__name__\",\".*\"\r\n)",
+                                       "instant":  true,
+                                       "intervalMs":  1000,
+                                       "legendFormat":  "__auto",
+                                       "maxDataPoints":  43200,
+                                       "range":  false,
+                                       "refId":  "A"
+                                   }
+                     },
+                     {
+                         "refId":  "C",
+                         "queryType":  "",
+                         "relativeTimeRange":  {
+                                                   "from":  0,
+                                                   "to":  0
+                                               },
+                         "datasourceUid":  "__expr__",
+                         "model":  {
+                                       "conditions":  [
+                                                          {
+                                                              "evaluator":  {
+                                                                                "params":  [
+                                                                                               15
+                                                                                           ],
+                                                                                "type":  "lt"
+                                                                            },
+                                                              "operator":  {
+                                                                               "type":  "and"
+                                                                           },
+                                                              "query":  {
+                                                                            "params":  [
+                                                                                           "C"
+                                                                                       ]
+                                                                        },
+                                                              "reducer":  {
+                                                                              "params":  [
+
+                                                                                         ],
+                                                                              "type":  "last"
+                                                                          },
+                                                              "type":  "query"
+                                                          }
+                                                      ],
+                                       "datasource":  {
+                                                          "type":  "__expr__",
+                                                          "uid":  "__expr__"
+                                                      },
+                                       "expression":  "A",
+                                       "intervalMs":  1000,
+                                       "maxDataPoints":  43200,
+                                       "refId":  "C",
+                                       "type":  "threshold"
+                                   }
+                     }
+                 ],
+        "updated":  "2025-12-24T09:50:13Z",
+        "noDataState":  "NoData",
+        "execErrState":  "Error",
+        "for":  "2m30s",
+        "keep_firing_for":  "2m30s",
+        "labels":  {
+                       "layer":  "infra",
+                       "severity":  "warning",
+                       "signal":  "metrics"
+                   },
+        "isPaused":  true,
+        "notification_settings":  {
+                                      "receiver":  "Telegram - Infra Metrics",
+                                      "group_by":  [
+                                                       "grafana_folder",
+                                                       "alertname",
+                                                       "instance"
+                                                   ]
+                                  },
+        "record":  null
+    },
+    {
+        "id":  5,
+        "uid":  "af7sicjpy58g0c",
+        "orgID":  1,
+        "folderUID":  "af7b1aam0ikg0f",
+        "ruleGroup":  "infra-default",
+        "title":  "Container not running",
+        "condition":  "C",
+        "data":  [
+                     {
+                         "refId":  "A",
+                         "queryType":  "",
+                         "relativeTimeRange":  {
+                                                   "from":  600,
+                                                   "to":  0
+                                               },
+                         "datasourceUid":  "cf7b11i5y3h8ga",
+                         "model":  {
+                                       "editorMode":  "code",
+                                       "expr":  "time() - container_last_seen{container_label_monitor=\"true\", name!=\"\"}",
+                                       "instant":  true,
+                                       "intervalMs":  1000,
+                                       "legendFormat":  "__auto",
+                                       "maxDataPoints":  43200,
+                                       "range":  false,
+                                       "refId":  "A"
+                                   }
+                     },
+                     {
+                         "refId":  "C",
+                         "queryType":  "",
+                         "relativeTimeRange":  {
+                                                   "from":  0,
+                                                   "to":  0
+                                               },
+                         "datasourceUid":  "__expr__",
+                         "model":  {
+                                       "conditions":  [
+                                                          {
+                                                              "evaluator":  {
+                                                                                "params":  [
+                                                                                               30
+                                                                                           ],
+                                                                                "type":  "gt"
+                                                                            },
+                                                              "operator":  {
+                                                                               "type":  "and"
+                                                                           },
+                                                              "query":  {
+                                                                            "params":  [
+                                                                                           "C"
+                                                                                       ]
+                                                                        },
+                                                              "reducer":  {
+                                                                              "params":  [
+
+                                                                                         ],
+                                                                              "type":  "last"
+                                                                          },
+                                                              "type":  "query"
+                                                          }
+                                                      ],
+                                       "datasource":  {
+                                                          "type":  "__expr__",
+                                                          "uid":  "__expr__"
+                                                      },
+                                       "expression":  "A",
+                                       "intervalMs":  1000,
+                                       "maxDataPoints":  43200,
+                                       "refId":  "C",
+                                       "type":  "threshold"
+                                   }
+                     }
+                 ],
+        "updated":  "2025-12-24T09:50:13Z",
+        "noDataState":  "Alerting",
+        "execErrState":  "Error",
+        "for":  "2m",
+        "keep_firing_for":  "0s",
+        "annotations":  {
+                            "description":  "Container {{ .Labels.name }} on {{ .Labels.instance }} has not reported metrics for \u003e120s."
+                        },
+        "labels":  {
+                       "layer":  "infra",
+                       "severity":  "critical",
+                       "signal":  "metrics"
+                   },
+        "isPaused":  true,
+        "notification_settings":  {
+                                      "receiver":  "Telegram - Infra Events (Resolved msg. disabled)",
+                                      "group_by":  [
+                                                       "grafana_folder",
+                                                       "alertname",
+                                                       "instance",
+                                                       "name"
+                                                   ]
+                                  },
+        "record":  null
+    }
+]
