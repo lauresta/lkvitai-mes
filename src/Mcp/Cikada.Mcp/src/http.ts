@@ -8,13 +8,14 @@ import { createServer as createHttpServer, type IncomingMessage, type Server as 
 import { WebStandardStreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js';
 import { CikadaApi } from './api.js';
 import { stripTrailingSlashes, type Config } from './config.js';
+import { stderrLog } from './logger.js';
 import { challenge, checkBearer, handleOAuth, type Log } from './oauth.js';
 import { reportError } from './sentry.js';
 import { createServer } from './server.js';
 
 const MAX_BODY_BYTES = 1024 * 1024;
 
-export const stderrLog: Log = (event) => void process.stderr.write(JSON.stringify({ ts: new Date().toISOString(), ...event }) + '\n');
+export { stderrLog };
 
 /** Today in Vilnius, YYYY-MM-DD (the business date for prices and default order dates). */
 export const vilniusToday = (): string => new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Vilnius' }).format(new Date());

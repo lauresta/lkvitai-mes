@@ -3,8 +3,9 @@
 // MCP_ENABLE_ORDER_ENTRY. No secret is read: the OAuth client is public and the operator's token arrives with each request.
 // Optional SENTRY_DSN / SENTRY_ENVIRONMENT / SENTRY_RELEASE turn on error reporting (sentry.ts).
 
-import { ConfigError, loadConfig } from './config.js';
-import { startRemote, stderrLog } from './http.js';
+import { loadConfig } from './config.js';
+import { startRemote } from './http.js';
+import { stderrLog } from './logger.js';
 import { flushSentry, initSentry, reportError } from './sentry.js';
 
 initSentry(process.env);
@@ -24,7 +25,7 @@ try {
   process.once('SIGTERM', stop);
   process.once('SIGINT', stop);
 } catch (error) {
-  stderrLog({ msg: 'fatal', error: error instanceof ConfigError || error instanceof Error ? error.message : String(error) });
+  stderrLog({ msg: 'fatal', error: error instanceof Error ? error : String(error) });
   reportError(error, { phase: 'startup' });
   await flushSentry();
   process.exit(1);
