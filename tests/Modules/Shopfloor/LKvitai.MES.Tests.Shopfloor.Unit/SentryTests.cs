@@ -81,6 +81,8 @@ public class SentryTests
             .And.Contain("\"replaysOnErrorSampleRate\":1")
             .And.Contain("\"tags\":{\"module\":\"finance-webui\"}")
             .And.Contain("Sentry.replayIntegration({\"maskAllText\":false,\"maskAllInputs\":false,\"blockAllMedia\":false})")
+            .And.Contain("Sentry.feedbackIntegration({\"colorScheme\":\"light\",\"showBranding\":false,\"showEmail\":false,")
+            .And.Contain("\"submitButtonLabel\":\"Si\\u0173sti\"")
             .And.Contain("Sentry.init(options);")
             .And.NotContain("</script")
             .And.NotContain("browserTracingIntegration")

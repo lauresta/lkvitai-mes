@@ -16,6 +16,34 @@ public static class SentryBrowserScript
 
     private static readonly JsonSerializerOptions SkipNulls = new() { DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull };
 
+    /// <summary>
+    /// Options of the feedback button (bottom right): Lithuanian labels, no Sentry branding, no e-mail field (the
+    /// user is already on the scope; the name field is prefilled from it). Screenshots work on desktop browsers only.
+    /// </summary>
+    private static readonly string Feedback = JsonSerializer.Serialize(new
+    {
+        colorScheme = "light",
+        showBranding = false,
+        showEmail = false,
+        triggerLabel = "Pranešti apie klaidą",
+        triggerAriaLabel = "Pranešti apie klaidą",
+        formTitle = "Pranešti apie klaidą",
+        nameLabel = "Vardas",
+        namePlaceholder = "Jūsų vardas",
+        messageLabel = "Aprašymas",
+        messagePlaceholder = "Kas nutiko? Ko tikėjotės?",
+        isRequiredLabel = "(privaloma)",
+        addScreenshotButtonLabel = "Pridėti ekrano nuotrauką",
+        removeScreenshotButtonLabel = "Pašalinti ekrano nuotrauką",
+        highlightToolText = "Pažymėti",
+        hideToolText = "Paslėpti",
+        removeHighlightText = "Pašalinti",
+        confirmButtonLabel = "Patvirtinti",
+        submitButtonLabel = "Siųsti",
+        cancelButtonLabel = "Atšaukti",
+        successMessageText = "Ačiū! Pranešimas išsiųstas.",
+    });
+
     public static string Build(CikadaSentrySettings settings, string? username)
     {
         ArgumentNullException.ThrowIfNull(settings);
@@ -46,7 +74,7 @@ public static class SentryBrowserScript
         {
             "document.getElementById(" + JsonSerializer.Serialize(BundleElementId) + ").addEventListener('load', function () {",
             "  var options = " + options + ";",
-            "  options.integrations = [Sentry.replayIntegration(" + replay + ")];",
+            "  options.integrations = [Sentry.replayIntegration(" + replay + "), Sentry.feedbackIntegration(" + Feedback + ")];",
         };
         if (tracing)
         {
