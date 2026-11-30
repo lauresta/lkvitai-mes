@@ -5,7 +5,9 @@
 @inject IHttpContextAccessor HttpContextAccessor
 
 @*
-    Sentry in the browser: JavaScript errors, Session Replay and, when Sentry:TracesSampleRate > 0, page tracing.
+    Sentry in the browser: JavaScript errors, Session Replay, the "Pranešti apie klaidą" feedback button (text,
+    screenshot with highlight/hide tools; arrives in Sentry > User Feedback with the user and the last seconds of
+    replay) and, when Sentry:TracesSampleRate > 0, page tracing.
     Every WebUI's _Layout.cshtml renders it in <head> with
         <component type="typeof(SentryBrowser)" render-mode="Static" />
     Static, not ServerPrerendered: a script only has to be written into the page once, and a static render never
@@ -18,12 +20,20 @@
     pinned to one @sentry/browser version with its SRI hash (bump both together; the hash is the sha384 of the
     file, base64). It loads with defer, so a slow or unreachable CDN never holds up the page; the init in
     SentryBrowserScript waits for its load event.
+    The feedback form and screenshot editor are separate CDN files that the bundle would otherwise lazy-load without
+    SRI; they are pinned here too and load after the bundle (defer keeps document order).
 *@
 @if (_initScript is not null)
 {
-    <script src="https://browser.sentry-cdn.com/11.19.0/bundle.tracing.replay.min.js"
-            integrity="sha384-ZlqqlS4dZZCg5RC7/39fRjAV/Zu2Sk5X6fRnc7J1kwcXhEZrjWguFBFSS1K2DX6l"
+    <script src="https://browser.sentry-cdn.com/11.19.0/bundle.tracing.replay.feedback.min.js"
+            integrity="sha384-rEcH8xzvHHrqdIVzcFCdsff9/hBflaoOOYyz60yLS92JivT2CKVfEiKtNVGUoTMH"
             crossorigin="anonymous" defer id="@SentryBrowserScript.BundleElementId"></script>
+    <script src="https://browser.sentry-cdn.com/11.19.0/feedback-modal.min.js"
+            integrity="sha384-mlzn/T53LVGm6j/jOE1M+FZao26jyyXiQpEHinvYWW5OrdSqwtgvjAyErRUkrwlr"
+            crossorigin="anonymous" defer></script>
+    <script src="https://browser.sentry-cdn.com/11.19.0/feedback-screenshot.min.js"
+            integrity="sha384-2WaPhpytaKP+UaUExafT9a3pEH4LvFNiryMov1Nu8k6ux60V/AWryejyVt0XDwH+"
+            crossorigin="anonymous" defer></script>
     <script>@((MarkupString)_initScript)</script>
 }
 
