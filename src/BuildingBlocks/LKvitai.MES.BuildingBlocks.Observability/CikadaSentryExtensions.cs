@@ -120,6 +120,14 @@ public static class CikadaSentryExtensions
     private sealed class ClientGoneExceptionFilter : IExceptionFilter
     {
         public bool Filter(Exception ex) =>
-            ex is OperationCanceledException { InnerException: not TimeoutException } or JSDisconnectedException;
+            ex is OperationCanceledException { InnerException: not TimeoutException } or JSDisconnectedException
+            || IsSqlCancelledByUser(ex);
+
+        // SqlClient reports a command stopped through its CancellationToken (search-as-you-type drops the previous
+        // request) as a SqlException "...Operation cancelled by user." instead of OperationCanceledException.
+        // Matched by name so this block does not depend on SqlClient; a command timeout has another message.
+        private static bool IsSqlCancelledByUser(Exception ex) =>
+            ex.GetType().FullName == "Microsoft.Data.SqlClient.SqlException" &&
+            ex.Message.Contains("Operation cancelled by user.", StringComparison.Ordinal);
     }
 }
