@@ -84,6 +84,8 @@ public class SentryTests
             .And.Contain("Sentry.feedbackIntegration({\"colorScheme\":\"light\",\"showBranding\":false,\"showEmail\":false,")
             .And.Contain("\"submitButtonLabel\":\"Si\\u0173sti\"")
             .And.Contain("Sentry.init(options);")
+            .And.Contain("\"ignoreErrors\":[\"Cannot send data if the connection is not in the \\u0027Connected\\u0027 State.\"]")
+            .And.Contain("if (leaving || errorUi.style.display !== 'block') return;")
             .And.NotContain("</script")
             .And.NotContain("browserTracingIntegration")
             .And.NotContain("tracesSampleRate");
