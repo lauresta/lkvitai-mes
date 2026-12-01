@@ -57,6 +57,9 @@ public static class SentryBrowserScript
             replaysSessionSampleRate = settings.ReplaySessionSampleRate,
             replaysOnErrorSampleRate = settings.ReplayOnErrorSampleRate,
             tracesSampleRate = tracing ? settings.TracesSampleRate : (double?)null,
+            // Blazor rejects a JS -> .NET call made while the circuit is down (a deploy restarts the server) without
+            // handling the promise; open tabs report it on every release.
+            ignoreErrors = new[] { "Cannot send data if the connection is not in the 'Connected' State." },
             initialScope = new
             {
                 tags = new { module = settings.Module },
@@ -87,9 +90,13 @@ public static class SentryBrowserScript
             "  Sentry.init(options);",
             // A Blazor Server failure happens on the server (reported there); the browser only shows #blazor-error-ui.
             // Report that as a browser event as well, so the replay of the moments before it is kept (on-error replay).
+            // Not while the page is being left: reloading a tab whose circuit is gone (the "Reload" link after a
+            // deploy) flashes the error UI on the way out.
+            "  var leaving = false;",
+            "  window.addEventListener('beforeunload', function () { leaving = true; });",
             "  var errorUi = document.getElementById('blazor-error-ui');",
             "  if (errorUi) new MutationObserver(function (changes, observer) {",
-            "    if (errorUi.style.display !== 'block') return;",
+            "    if (leaving || errorUi.style.display !== 'block') return;",
             "    observer.disconnect();",
             "    Sentry.captureMessage('Blazor error UI shown', 'error');",
             "  }).observe(errorUi, { attributes: true, attributeFilter: ['style'] });",
