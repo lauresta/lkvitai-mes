@@ -53,7 +53,7 @@ public static class CikadaSentryExtensions
             // Internal staff application: the signed-in username on every event is wanted. The session cookie and
             // bearer tokens that come along with it are not (see WithoutCredentials).
             options.SendDefaultPii = true;
-            options.SetBeforeSend(WithoutCredentials);
+            options.SetBeforeSend(BeforeSend);
             options.DefaultTags["module"] = settings.Module;
             options.AddExceptionFilter(new ClientGoneExceptionFilter());
             options.UseSerilog();
@@ -98,6 +98,44 @@ public static class CikadaSentryExtensions
         (path.EndsWith("/health", StringComparison.OrdinalIgnoreCase) ||
          path.EndsWith("/healthz", StringComparison.OrdinalIgnoreCase));
 
+    /// <summary>
+    /// Drops what is not a bug: anything raised while serving a health-check probe (Docker and the deploy poll it;
+    /// a real outage also fails real requests, which are still reported) and errors caused by the PostgreSQL server
+    /// shutting down or restarting (the nightly unattended-upgrades restart it after library updates). Everything
+    /// else goes out without credentials.
+    /// </summary>
+    internal static SentryEvent? BeforeSend(SentryEvent sentryEvent)
+    {
+        if (IsHealthCheck(sentryEvent.TransactionName) || IsHealthCheck(RequestPath(sentryEvent.Request.Url)))
+        {
+            return null;
+        }
+        if (sentryEvent.Exception is { } exception && IsDatabaseRestart(exception))
+        {
+            return null;
+        }
+        return WithoutCredentials(sentryEvent);
+    }
+
+    /// <summary>
+    /// PostgreSQL 57P01 admin_shutdown, 57P02 crash_shutdown, 57P03 cannot_connect_now: the server closed pooled
+    /// connections or is still starting. Checked on the whole exception chain (EF Core wraps it).
+    /// </summary>
+    internal static bool IsDatabaseRestart(Exception exception)
+    {
+        for (var ex = exception; ex is not null; ex = ex.InnerException)
+        {
+            if (ex is System.Data.Common.DbException { SqlState: "57P01" or "57P02" or "57P03" })
+            {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static string? RequestPath(string? url) =>
+        Uri.TryCreate(url, UriKind.Absolute, out var uri) ? uri.AbsolutePath : url;
+
     private static SentryEvent WithoutCredentials(SentryEvent sentryEvent)
     {
         var headers = sentryEvent.Request.Headers;
@@ -121,7 +159,8 @@ public static class CikadaSentryExtensions
     {
         public bool Filter(Exception ex) =>
             ex is OperationCanceledException { InnerException: not TimeoutException } or JSDisconnectedException
-            || IsSqlCancelledByUser(ex);
+            || IsSqlCancelledByUser(ex)
+            || IsDatabaseRestart(ex);
 
         // SqlClient reports a command stopped through its CancellationToken (search-as-you-type drops the previous
         // request) as a SqlException "...Operation cancelled by user." instead of OperationCanceledException.

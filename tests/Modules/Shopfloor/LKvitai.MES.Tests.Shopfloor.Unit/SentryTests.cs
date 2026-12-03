@@ -91,6 +91,49 @@ public class SentryTests
             .And.NotContain("tracesSampleRate");
     }
 
+    private sealed class FakeDbException(string sqlState) : System.Data.Common.DbException("db")
+    {
+        public override string SqlState => sqlState;
+    }
+
+    [Theory]
+    [InlineData("57P01")]
+    [InlineData("57P02")]
+    [InlineData("57P03")]
+    public void Database_restart_errors_are_not_sent_even_when_wrapped(string sqlState)
+    {
+        var wrapped = new InvalidOperationException("ef", new FakeDbException(sqlState));
+
+        CikadaSentryExtensions.IsDatabaseRestart(wrapped).Should().BeTrue();
+        CikadaSentryExtensions.BeforeSend(new SentryEvent(wrapped)).Should().BeNull();
+    }
+
+    [Fact]
+    public void Other_database_errors_are_sent_without_credentials()
+    {
+        var sentryEvent = new SentryEvent(new FakeDbException("23505")) { TransactionName = "POST /sales/api/orders" };
+        sentryEvent.Request.Url = "https://cikada.example/sales/api/orders";
+        sentryEvent.Request.Headers["Cookie"] = "session";
+        sentryEvent.Request.Headers["Accept"] = "application/json";
+
+        var sent = CikadaSentryExtensions.BeforeSend(sentryEvent);
+
+        sent.Should().NotBeNull();
+        sent!.Request.Headers.Should().ContainKey("Accept").And.NotContainKey("Cookie");
+    }
+
+    [Theory]
+    [InlineData("GET /health", null)]
+    [InlineData(null, "http://localhost:5001/health")]
+    [InlineData(null, "https://cikada.example/warehouse/healthz")]
+    public void Errors_raised_by_health_check_probes_are_not_sent(string? transaction, string? url)
+    {
+        var sentryEvent = new SentryEvent(new InvalidOperationException("db down")) { TransactionName = transaction };
+        sentryEvent.Request.Url = url;
+
+        CikadaSentryExtensions.BeforeSend(sentryEvent).Should().BeNull();
+    }
+
     [Fact]
     public void Browser_script_adds_same_origin_tracing_only_when_enabled_and_no_user_when_anonymous()
     {
