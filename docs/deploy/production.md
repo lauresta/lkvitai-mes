@@ -95,12 +95,19 @@ only where `Finance__BankPayments__WritesEnabled` is `true` (set in
 `docker-compose.prod.yml`). The test stand leaves it off: these writes go to the live
 legacy database and cannot be limited to the test branch. Parsing and preview work everywhere.
 
-Agnum is not connected on production. The Agnum key secrets stay unset until it is.
-Warehouse API does not start without an Agnum address, so `AGNUM__API__BASEURL`
-defaults to a placeholder that never resolves (`http://agnum-not-connected.invalid:8181`).
-The daily supplier sync from Agnum is off on production (`Agnum__SupplierSync__Enabled`
-defaults to `false` in `docker-compose.prod.yml`); set the `prod` environment variable
-`AGNUM__SUPPLIERSYNC__ENABLED` to `true` once Agnum is connected. The nomenclature import is switched per warehouse in `agnum_warehouse_mappings`.
+Agnum is connected on production for reading only. Production has its own Agnum API
+container (`agnum-api-net-prod`, on the production Docker network, set up by hand on the
+application server, outside this repository). Its API users have read rights only, so
+production cannot write to Agnum; posting purchase documents to Agnum answers 403 until
+write rights are granted on purpose. The `prod` environment holds its address
+(`AGNUM__API__BASEURL`) and the two keys (`AGNUM__WAREHOUSES__*__APIKEY`).
+Without an address the Warehouse API does not start; the compose default is a placeholder
+that never resolves (`http://agnum-not-connected.invalid:8181`).
+The daily supplier sync from Agnum (05:30 UTC) is on: `AGNUM__SUPPLIERSYNC__ENABLED` is
+`true` in the `prod` environment (the compose default is `false`). Suppliers are matched by
+Agnum client id only, so a supplier created by hand must be linked to its Agnum client
+before the first sync, or the sync creates a second one. Price sync stays off, and the
+nomenclature import is switched per warehouse in `agnum_warehouse_mappings` (off).
 
 The deploy job runs on the repository runner `lkvitai-apps-01` (label `lkvitai-apps`,
 `/opt/actions-runner` on `lkvitai-apps`). If a deploy stays queued, check that the
