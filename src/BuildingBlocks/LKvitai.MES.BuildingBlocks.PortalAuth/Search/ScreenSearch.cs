@@ -11,8 +11,17 @@ namespace LKvitai.MES.BuildingBlocks.Search;
 /// True when <paramref name="Url"/> is already an absolute path on the portal host (a Portal module
 /// tile such as <c>/warehouse/</c>) and must not be prefixed with the module's path base.
 /// </param>
-public sealed record ScreenEntry(string Url, string Title, string? Subtitle, IReadOnlyList<string> Labels, bool Rooted = false)
+/// <param name="AnyRole">
+/// When not empty, the screen is a result only for a signed-in user who holds at least one of these roles;
+/// it must mirror the rule the screen's page or menu item applies. Screens that depend on something other
+/// than roles (e.g. a configured allow-list) are simply left out of the list by the module.
+/// </param>
+public sealed record ScreenEntry(string Url, string Title, string? Subtitle, IReadOnlyList<string> Labels, bool Rooted = false, IReadOnlyList<string>? AnyRole = null)
 {
+    /// <summary>True when <paramref name="user"/> may see this screen as a search result.</summary>
+    public bool IsVisibleTo(System.Security.Claims.ClaimsPrincipal? user)
+        => AnyRole is not { Count: > 0 } || (user is not null && AnyRole.Any(user.IsInRole));
+
     /// <summary>
     /// A screen whose label is one resource key: shown in the current UI language, matched in all of
     /// <paramref name="cultures"/>.
@@ -32,7 +41,8 @@ public static class ScreenSearch
         IEnumerable<ScreenEntry> screens,
         string? query,
         int limit,
-        string? pathBase = null)
+        string? pathBase = null,
+        System.Security.Claims.ClaimsPrincipal? user = null)
     {
         ArgumentNullException.ThrowIfNull(screens);
 
@@ -40,6 +50,7 @@ public static class ScreenSearch
         if (normalized is null) return [];
 
         return screens
+            .Where(screen => screen.IsVisibleTo(user))
             .Select((screen, index) => (screen, index, score: screen.Labels.Append(screen.Title).Max(label => SearchText.Score(label, normalized))))
             .Where(x => x.score > 0)
             .OrderByDescending(x => x.score)

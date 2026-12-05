@@ -24,7 +24,7 @@ public static class ShellSearchEndpoints
             var authenticated = context.User.Identity?.IsAuthenticated == true;
             if (ShellSearchRelay.Reject(context, authenticated, q, limit, out var input) is { } rejected) return rejected;
 
-            return Results.Ok(ScreenSearch.Match(await screens(context), input!.Query, input.Limit, input.PathBase));
+            return Results.Ok(ScreenSearch.Match(await screens(context), input!.Query, input.Limit, input.PathBase, context.User));
         });
     }
 
